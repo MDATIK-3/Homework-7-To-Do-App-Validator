@@ -18,6 +18,8 @@ export interface TaskDraft {
   priority: Priority;
 }
 
+export type TaskDraftField = keyof TaskDraft;
+
 export interface TaskFilters {
   showCompleted: boolean;
   text: string;

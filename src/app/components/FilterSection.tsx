@@ -1,3 +1,4 @@
+import { CalendarInput } from "./CalendarInput";
 import { TaskFilters } from "../types";
 
 interface FilterSectionProps {
@@ -20,21 +21,20 @@ export function FilterSection({ taskFilters, onTaskFiltersChange }: FilterSectio
           />
           Show completed
         </label>
-        <input
-          className="w-full border border-slate-400 px-1 py-0.5 outline-none focus:border-slate-600 sm:w-auto"
-          id="filterFrom"
-          title="Date From"
-          type="date"
+        <CalendarInput
+          allowClear={true}
+          inputId="filterFrom"
+          placeholder="Date From"
           value={taskFilters.from}
-          onChange={(event) => onTaskFiltersChange("from", event.target.value)}
+          onChange={(value) => onTaskFiltersChange("from", value)}
         />
-        <input
-          className="w-full border border-slate-400 px-1 py-0.5 outline-none focus:border-slate-600 sm:w-auto"
-          id="filterTo"
-          title="Date To"
-          type="date"
+        <CalendarInput
+          allowClear={true}
+          inputId="filterTo"
+          panelAlign="right"
+          placeholder="Date To"
           value={taskFilters.to}
-          onChange={(event) => onTaskFiltersChange("to", event.target.value)}
+          onChange={(value) => onTaskFiltersChange("to", value)}
         />
       </div>
       <input

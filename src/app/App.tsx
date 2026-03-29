@@ -1,9 +1,10 @@
 import { FormEvent, useRef, useState } from "react";
 import { AddTaskForm } from "./components/AddTaskForm";
-import { FilterSection} from "./components/FilterSection";
+import { FilterSection } from "./components/FilterSection";
 import { TaskTable } from "./components/TaskTable";
+import { ValidationErrors, Validator } from "./classes/Validator";
 import { getNextSortState, getVisibleTasks, createTaskId } from "./taskUtils";
-import { SortKey, SortState, Task, TaskDraft, TaskFilters } from "./types";
+import { SortKey, SortState, Task, TaskDraft, TaskDraftField, TaskFilters } from "./types";
 
 const defaultTaskDraft: TaskDraft = {
   title: "",
@@ -26,24 +27,44 @@ const defaultSortState: SortState = {
 
 export function App() {
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const descriptionInputRef = useRef<HTMLTextAreaElement>(null);
+  const prioritySelectRef = useRef<HTMLSelectElement>(null);
+  const dateButtonRef = useRef<HTMLButtonElement>(null);
+  const validatorRef = useRef(
+    new Validator<TaskDraftField>([
+      { key: "title", label: "Title" },
+      { key: "description", label: "Description" },
+      { key: "priority", label: "Priority" },
+      { key: "date", label: "Date" }
+    ])
+  );
   const [tasks, setTasks] = useState<Task[]>([]);
   const [taskDraft, setTaskDraft] = useState<TaskDraft>(defaultTaskDraft);
   const [taskFilters, setTaskFilters] = useState<TaskFilters>(defaultTaskFilters);
   const [sortState, setSortState] = useState<SortState>(defaultSortState);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [validationErrors, setValidationErrors] = useState<ValidationErrors<TaskDraftField>>({});
 
   const visibleTasks = getVisibleTasks(tasks, taskFilters, sortState);
+  const validator = validatorRef.current;
 
   function handleTaskSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
 
-    const title = taskDraft.title.trim();
+    const errors = validator.validate({
+      title: taskDraft.title,
+      description: taskDraft.description,
+      priority: taskDraft.priority,
+      date: taskDraft.date
+    });
 
-    if (!title) {
-      setErrorMessage("Title is required.");
-      titleInputRef.current?.focus();
+    setValidationErrors(errors);
+
+    if (validator.hasErrors(errors)) {
+      focusFirstInvalidField(errors);
       return;
     }
+
+    const title = taskDraft.title.trim();
 
     const nextTask: Task = {
       id: createTaskId(),
@@ -59,7 +80,7 @@ export function App() {
       ...defaultTaskDraft,
       date: currentDraft.date
     }));
-    setErrorMessage("");
+    setValidationErrors(validator.clearErrors());
     titleInputRef.current?.focus();
   }
 
@@ -79,9 +100,7 @@ export function App() {
       [key]: value
     }));
 
-    if (key === "title" && errorMessage) {
-      setErrorMessage("");
-    }
+    setValidationErrors(() => validator.showError(key, String(value)));
   }
 
   function updateTaskFilters<Key extends keyof TaskFilters>(key: Key, value: TaskFilters[Key]): void {
@@ -91,12 +110,40 @@ export function App() {
     }));
   }
 
+  function focusFirstInvalidField(errors: ValidationErrors<TaskDraftField>): void {
+    const firstInvalidField = validator.getFirstInvalidField(errors);
+
+    if (!firstInvalidField) {
+      return;
+    }
+
+    if (firstInvalidField === "title") {
+      titleInputRef.current?.focus();
+      return;
+    }
+
+    if (firstInvalidField === "description") {
+      descriptionInputRef.current?.focus();
+      return;
+    }
+
+    if (firstInvalidField === "priority") {
+      prioritySelectRef.current?.focus();
+      return;
+    }
+
+    dateButtonRef.current?.focus();
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-100 px-3 py-4 sm:px-5 sm:py-8">
       <main className="w-full max-w-6xl rounded-md bg-white p-3 text-[13px] text-slate-900 shadow-sm sm:p-5 [font-family:Arial,sans-serif]">
         <AddTaskForm
-          errorMessage={errorMessage}
+          dateButtonRef={dateButtonRef}
+          descriptionInputRef={descriptionInputRef}
+          prioritySelectRef={prioritySelectRef}
           taskDraft={taskDraft}
+          validationErrors={validationErrors}
           titleInputRef={titleInputRef}
           onSubmit={handleTaskSubmit}
           onTaskDraftChange={updateTaskDraft}
